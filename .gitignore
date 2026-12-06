@@ -17,5 +17,11 @@ tests/unit/test_claim_state
 __pycache__/
 *.pyc
 
+# Hub runtime artifacts
+hub/*.db
+hub/*.db-wal
+hub/*.db-shm
+hub/.claim-state/
+
 # Local agent workspace memory
 .openhands/

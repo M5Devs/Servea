@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servea Hub</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Servea Hub</h1>
+      <p class="tagline">Verified hosts, haggling in EGP, one-time handover.</p>
+    </div>
+    <div class="user-chip" id="user-chip">Not signed in</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel account-panel">
+      <h2>Account &amp; anti-bot gate</h2>
+      <div class="row">
+        <input id="login-id" placeholder="mock OAuth id (e.g. alice)" autocomplete="off">
+        <button id="mock-login">Mock OAuth login</button>
+      </div>
+      <div class="row">
+        <input id="phone" placeholder="+201000000000" autocomplete="tel">
+        <button id="request-phone">Send code</button>
+      </div>
+      <div class="row">
+        <input id="phone-code" placeholder="phone code" autocomplete="one-time-code">
+        <button id="verify-phone">Verify phone</button>
+      </div>
+      <div class="row">
+        <button id="setup-totp">Set up TOTP</button>
+        <input id="totp-code" placeholder="6-digit TOTP" autocomplete="one-time-code">
+        <button id="confirm-totp">Confirm TOTP</button>
+      </div>
+      <p class="hint" id="auth-hint">Phone + TOTP + 24h probation are required before checkout or claim.</p>
+      <pre class="output" id="auth-output"></pre>
+    </section>
+
+    <section class="panel marketplace-panel">
+      <div class="section-head">
+        <h2>Marketplace</h2>
+        <button class="ghost" id="refresh-nodes">Refresh</button>
+      </div>
+      <div id="nodes" class="node-grid"><p class="hint">Loading nodes…</p></div>
+    </section>
+
+    <section class="panel deal-panel">
+      <h2>Haggling</h2>
+      <div id="deal-body" class="deal-body"><p class="hint">Choose a node and make an offer.</p></div>
+      <div class="row wrap">
+        <button id="counter-deal" disabled>Counter</button>
+        <button id="accept-deal" disabled>Accept</button>
+        <button id="reject-deal" disabled>Reject</button>
+      </div>
+    </section>
+
+    <section class="panel checkout-panel">
+      <h2>Checkout</h2>
+      <div class="row wrap">
+        <select id="provider">
+          <option value="mock">Mock (test)</option>
+          <option value="kashier">Kashier</option>
+          <option value="paymob">Paymob</option>
+        </select>
+        <select id="method">
+          <option value="vodafone_cash">Vodafone Cash</option>
+          <option value="orange_cash">Orange Cash</option>
+          <option value="etisalat_cash">Etisalat Cash</option>
+          <option value="we_pay">WE Pay</option>
+          <option value="instapay">InstaPay</option>
+          <option value="fawry">Fawry</option>
+        </select>
+        <button id="checkout">Create checkout</button>
+        <button id="mock-pay" class="ghost" hidden>Pay now (mock)</button>
+      </div>
+      <pre class="output" id="checkout-output"></pre>
+    </section>
+
+    <section class="panel claim-panel">
+      <h2>Claim token</h2>
+      <p class="hint">The token is issued only after a verified payment webhook.</p>
+      <button id="claim">Fetch claim token</button>
+      <pre class="output" id="claim-output"></pre>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Servea Hub MVP · stdlib Python + SQLite · no npm</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -148,11 +148,13 @@ test: all unit-test
 	python3 tests/test_win_prep.py
 	python3 tests/test_claim.py
 	python3 tests/test_relay.py
+	python3 tests/test_hub.py
 
 clean:
 	rm -f $(BINS) $(BENCH_OBJS) $(BENCH_DEPS) $(GUARD_OBJS) $(GUARD_DEPS) \
 		$(CLAIM_OBJS) $(CLAIM_DEPS) \
 		$(COMMON_OBJS) $(COMMON_DEPS) $(COMMON_LIB) $(UNIT_TESTS) $(UNIT_DEPS)
-	rm -rf tests/__pycache__ win-bootstrap/__pycache__
+	rm -rf tests/__pycache__ win-bootstrap/__pycache__ hub/__pycache__ hub/.claim-state
+	rm -f hub/*.db hub/*.db-wal hub/*.db-shm
 
 -include $(COMMON_DEPS) $(BENCH_DEPS) $(GUARD_DEPS) $(CLAIM_DEPS) $(UNIT_DEPS)

@@ -180,6 +180,49 @@ sudo ./relay/servea-relay.sh --domain servea.net --subnet 10.66.0.0/24
 - `--dry-run` prints the bundle; `--output-dir` writes it for testing or
   packaging. Existing `wg0.conf` files are preserved unless `--force` is used.
 
+## Servea Hub (M5)
+
+`hub/` is a zero-npm Python 3 + SQLite marketplace backend with a vanilla
+HTML/CSS/JS dashboard. It consumes real `servea.bench.v1` output and issues
+one-time handover tokens through the compiled `servea-claim` binary.
+
+```sh
+make
+python3 -m hub.app --host 127.0.0.1 --port 8000 --db hub/servea-hub.db --dev
+# open http://127.0.0.1:8000/
+```
+
+- `hub/db.py` — SQLite models for users, nodes, deals and payment sessions.
+- `hub/auth.py` — pluggable OAuth (GitHub, Google, mock), phone verification,
+  pure-Python RFC 6238 TOTP, and the 24-hour anti-bot gate.
+- `hub/market.py` — bench validation, P2P/DO broker nodes, haggling and
+  DigitalOcean EGP pricing: `(usd * fx) + gateway_fee + margin`.
+- `hub/payments.py` — Kashier, Paymob and mock adapters with HMAC-SHA256
+  webhook verification, escrow capture, and `servea-claim issue` handover.
+- `hub/app.py` / `hub/static/` — REST API and responsive dashboard.
+
+Key API routes:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/nodes` | Verified marketplace listings |
+| `POST /api/nodes` | Register a node with a real bench document |
+| `POST /api/nodes/<id>/offers` | Client offer |
+| `POST /api/deals/<id>/counter` | Host counter-offer |
+| `POST /api/deals/<id>/accept` | Finalize (eligible users only) |
+| `POST /api/deals/<id>/checkout` | Create a Kashier/Paymob/mock session |
+| `POST /api/payments/webhook/<provider>` | HMAC-verified payment webhook |
+| `GET /api/deals/<id>/claim?user_id=<id>` | Fetch the one-time claim token |
+| `POST /api/auth/oauth` | OAuth login (mock provider for local tests) |
+| `POST /api/auth/phone/request` / `verify` | Phone verification |
+| `POST /api/auth/totp/setup` / `confirm` | TOTP 2FA |
+
+Users may browse and haggle immediately. Accepting a deal, starting checkout,
+and claiming a server require `phone_verified`, `totp_enabled`, and 24 hours
+since account creation; otherwise the API returns `403` with
+`account_not_eligible`. `--dev` enables `POST /api/dev/pay` so the dashboard
+can simulate a signed mock payment; leave it off in production.
+
 ## License
 
 GPL-3.0-or-later. See `LICENSE`.
