@@ -1,0 +1,11 @@
+# Build artifacts
+*.o
+*.d
+toolkit/bench/servea-bench
+tests/unit/test_json
+tests/unit/test_util
+__pycache__/
+*.pyc
+
+# Local agent workspace memory
+.openhands/
