@@ -119,6 +119,55 @@ sudo ./toolkit/prep/servea-linux-prep.sh --mode advanced --dry-run
 - `--dry-run` prints every action; `--output-dir` redirects service files for
   testing or packaging.
 
+## One-time claim handover (M4)
+
+`toolkit/claim/servea-claim` issues a one-time token, stores only its SHA-256
+hash, and redeems it exactly once.
+
+```sh
+./toolkit/claim/servea-claim issue \
+  --sandbox-id sb-123 --ttl-sec 900 --state-dir /var/lib/servea/claims --json
+
+./toolkit/claim/servea-claim redeem \
+  --token "$TOKEN" --owner alice \
+  --ssh-key "ssh-ed25519 AAAA..." \
+  --auth-keys /home/alice/.ssh/authorized_keys \
+  --state-dir /var/lib/servea/claims --json
+```
+
+- Tokens are 32 random bytes from `/dev/urandom`, encoded URL-safe. State files
+  contain only the hash (as the filename), sandbox ID, and expiry, and are
+  created `0600` inside a `0700` directory.
+- Redeem atomically renames the active state file before touching
+  `authorized_keys`, so concurrent attempts cannot redeem twice. The token is
+  burned even if the later key write fails.
+- `authorized_keys` is written `0600` in a `0700` parent, and duplicate keys are
+  skipped.
+- `--github-user USER` fetches `https://github.com/USER.keys` through the system
+  `curl`; use `--github-keys-file` or `--github-keys-url` (`file://` or
+  `http://`) for offline hosts and tests.
+- JSON output uses the `servea.claim.v1` schema. Exit codes: `0` success,
+  `1` bad arguments/setup, `2` invalid, expired, or already-burned token.
+
+## DigitalOcean relay (M4)
+
+```sh
+./relay/servea-relay.sh --dry-run --output-dir /tmp/relay --domain example.com
+sudo ./relay/servea-relay.sh --domain servea.net --subnet 10.66.0.0/24
+```
+
+- Generates `wg0.conf` (hub at `10.66.0.1/24`, UDP 51820) plus `add-peer` and
+  `remove-peer` helpers that allocate the next free `10.66.0.x/32` address and
+  can generate WireGuard keys.
+- Generates a `Caddyfile` with automatic HTTPS for `*.<domain>`, zstd/gzip
+  compression, immutable caching for static assets, security headers, and
+  per-IP rate limiting (requires the `caddy-ratelimit` module).
+- Generates `servea-relay-fw.sh`, which blocks outbound SMTP (`25`, plus `465`
+  and `587` unless `--allow-smtp-submission`) and Stratum ports `3333`, `4444`,
+  `5555`, `7777`, and `14444` with nftables (or ufw).
+- `--dry-run` prints the bundle; `--output-dir` writes it for testing or
+  packaging. Existing `wg0.conf` files are preserved unless `--force` is used.
+
 ## License
 
 GPL-3.0-or-later. See `LICENSE`.

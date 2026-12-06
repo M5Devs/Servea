@@ -4,11 +4,16 @@
 *.a
 toolkit/bench/servea-bench
 toolkit/guard/servea-guard
+toolkit/claim/servea-claim
 tests/unit/test_json
 tests/unit/test_util
 tests/unit/test_guard_policy
 tests/unit/test_guard_proc
 tests/unit/test_guard_args
+tests/unit/test_sha256
+tests/unit/test_claim_token
+tests/unit/test_claim_sshkey
+tests/unit/test_claim_state
 __pycache__/
 *.pyc
 

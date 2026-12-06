@@ -34,11 +34,20 @@ GUARD_SRCS := $(wildcard $(GUARD_DIR)/src/*.c)
 GUARD_OBJS := $(GUARD_SRCS:.c=.o)
 GUARD_DEPS := $(GUARD_OBJS:.o=.d)
 
-BINS := $(BENCH_BIN) $(GUARD_BIN)
+CLAIM_DIR := toolkit/claim
+CLAIM_INC := $(CLAIM_DIR)/include
+CLAIM_BIN := $(CLAIM_DIR)/servea-claim
+CLAIM_SRCS := $(wildcard $(CLAIM_DIR)/src/*.c)
+CLAIM_OBJS := $(CLAIM_SRCS:.c=.o)
+CLAIM_DEPS := $(CLAIM_OBJS:.o=.d)
+
+BINS := $(BENCH_BIN) $(GUARD_BIN) $(CLAIM_BIN)
 
 UNIT_TESTS := tests/unit/test_json tests/unit/test_util \
               tests/unit/test_guard_policy tests/unit/test_guard_proc \
-              tests/unit/test_guard_args
+              tests/unit/test_guard_args tests/unit/test_sha256 \
+              tests/unit/test_claim_token tests/unit/test_claim_sshkey \
+              tests/unit/test_claim_state
 UNIT_DEPS := $(UNIT_TESTS:%=%.d)
 
 ALL_CFLAGS := $(CSTD) $(CFLAGS) $(WARNINGS)
@@ -57,6 +66,9 @@ $(BENCH_BIN): $(BENCH_OBJS) $(COMMON_LIB)
 $(GUARD_BIN): $(GUARD_OBJS) $(COMMON_LIB)
 	$(CC) $(ALL_CFLAGS) -o $@ $(GUARD_OBJS) $(COMMON_LIB) $(LDLIBS)
 
+$(CLAIM_BIN): $(CLAIM_OBJS) $(COMMON_LIB)
+	$(CC) $(ALL_CFLAGS) -o $@ $(CLAIM_OBJS) $(COMMON_LIB) $(LDLIBS)
+
 $(COMMON_DIR)/src/%.o: $(COMMON_DIR)/src/%.c
 	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -MMD -MP -c -o $@ $<
 
@@ -66,6 +78,10 @@ $(BENCH_DIR)/src/%.o: $(BENCH_DIR)/src/%.c
 
 $(GUARD_DIR)/src/%.o: $(GUARD_DIR)/src/%.c
 	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -I$(GUARD_INC) \
+		-MMD -MP -c -o $@ $<
+
+$(CLAIM_DIR)/src/%.o: $(CLAIM_DIR)/src/%.c
+	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -I$(CLAIM_INC) \
 		-MMD -MP -c -o $@ $<
 
 tests/unit/test_json: tests/unit/test_json.c $(COMMON_LIB)
@@ -94,6 +110,31 @@ tests/unit/test_guard_args: tests/unit/test_guard_args.c \
 		-MMD -MP -o $@ tests/unit/test_guard_args.c \
 		$(GUARD_DIR)/src/args.c $(COMMON_LIB) $(LDLIBS)
 
+tests/unit/test_sha256: tests/unit/test_sha256.c $(COMMON_LIB)
+	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -MMD -MP -o $@ \
+		tests/unit/test_sha256.c $(COMMON_LIB) $(LDLIBS)
+
+tests/unit/test_claim_token: tests/unit/test_claim_token.c \
+		$(CLAIM_DIR)/src/token.c $(COMMON_LIB)
+	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -I$(CLAIM_INC) \
+		-MMD -MP -o $@ tests/unit/test_claim_token.c \
+		$(CLAIM_DIR)/src/token.c $(COMMON_LIB) $(LDLIBS)
+
+tests/unit/test_claim_sshkey: tests/unit/test_claim_sshkey.c \
+		$(CLAIM_DIR)/src/sshkey.c $(COMMON_LIB)
+	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -I$(CLAIM_INC) \
+		-MMD -MP -o $@ tests/unit/test_claim_sshkey.c \
+		$(CLAIM_DIR)/src/sshkey.c $(COMMON_LIB) $(LDLIBS)
+
+tests/unit/test_claim_state: tests/unit/test_claim_state.c \
+		$(CLAIM_DIR)/src/state.c $(CLAIM_DIR)/src/token.c \
+		$(COMMON_LIB)
+	$(CC) $(CPPFLAGS) $(ALL_CFLAGS) -I$(COMMON_INC) -I$(CLAIM_INC) \
+		-MMD -MP -o $@ tests/unit/test_claim_state.c \
+		$(CLAIM_DIR)/src/state.c $(CLAIM_DIR)/src/token.c \
+		$(COMMON_LIB) $(LDLIBS)
+
+
 unit-test: $(UNIT_TESTS)
 	@set -e; for t in $(UNIT_TESTS); do \
 		echo "RUN $$t"; \
@@ -105,10 +146,13 @@ test: all unit-test
 	python3 tests/test_guard.py
 	python3 tests/test_prep.py
 	python3 tests/test_win_prep.py
+	python3 tests/test_claim.py
+	python3 tests/test_relay.py
 
 clean:
 	rm -f $(BINS) $(BENCH_OBJS) $(BENCH_DEPS) $(GUARD_OBJS) $(GUARD_DEPS) \
+		$(CLAIM_OBJS) $(CLAIM_DEPS) \
 		$(COMMON_OBJS) $(COMMON_DEPS) $(COMMON_LIB) $(UNIT_TESTS) $(UNIT_DEPS)
 	rm -rf tests/__pycache__ win-bootstrap/__pycache__
 
--include $(COMMON_DEPS) $(BENCH_DEPS) $(GUARD_DEPS) $(UNIT_DEPS)
+-include $(COMMON_DEPS) $(BENCH_DEPS) $(GUARD_DEPS) $(CLAIM_DEPS) $(UNIT_DEPS)
