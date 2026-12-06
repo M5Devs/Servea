@@ -103,10 +103,12 @@ unit-test: $(UNIT_TESTS)
 test: all unit-test
 	python3 tests/test_bench.py
 	python3 tests/test_guard.py
+	python3 tests/test_prep.py
+	python3 tests/test_win_prep.py
 
 clean:
 	rm -f $(BINS) $(BENCH_OBJS) $(BENCH_DEPS) $(GUARD_OBJS) $(GUARD_DEPS) \
 		$(COMMON_OBJS) $(COMMON_DEPS) $(COMMON_LIB) $(UNIT_TESTS) $(UNIT_DEPS)
-	rm -rf tests/__pycache__
+	rm -rf tests/__pycache__ win-bootstrap/__pycache__
 
 -include $(COMMON_DEPS) $(BENCH_DEPS) $(GUARD_DEPS) $(UNIT_DEPS)

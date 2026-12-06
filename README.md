@@ -77,6 +77,48 @@ legitimate bursts.
 - Exit codes: `0` workload exited on its own, `1` invalid arguments or setup
   error, `2` terminated by the guard for abuse or policy violation.
 
+## Host bootstrappers (M3)
+
+### Windows (`win-bootstrap/servea-win-prep.ps1`)
+
+```powershell
+.\win-bootstrap\servea-win-prep.ps1 -Mode Easy -MemoryGB 4 -Processors 2
+.\win-bootstrap\servea-win-prep.ps1 -Mode Advanced -Debloat
+.\win-bootstrap\servea-win-prep.ps1 -DryRun
+```
+
+- Checks administrator rights, `wsl --status`, and the VirtualMachinePlatform
+  feature.
+- Merges a capped `[wsl2]` section into `%UserProfile%\.wslconfig` (`memory`,
+  `processors`, `swap=0`), preserving unrelated sections and backing up the
+  previous file.
+- Sets AC power timeouts so the host does not sleep or hibernate.
+- `-Debloat` creates a System Restore Point first, then disables DiagTrack
+  telemetry, hibernation, and forced auto-reboot while users are logged on.
+  Personal files are never touched.
+- `win-bootstrap/wslconfig.py` is the testable reference implementation of the
+  `.wslconfig` merge logic.
+
+### Linux (`toolkit/prep/servea-linux-prep.sh`)
+
+```sh
+sudo ./toolkit/prep/servea-linux-prep.sh --mode easy
+sudo ./toolkit/prep/servea-linux-prep.sh --mode advanced --dry-run
+./toolkit/prep/servea-linux-prep.sh --dry-run \
+  --os-release tests/fixtures/os-release/alpine.txt --output-dir /tmp/servea
+```
+
+- Detects Debian/Ubuntu (apt), Alpine (apk), Arch (pacman), and Fedora/RHEL
+  (dnf).
+- Installs podman (or docker with `--runtime docker`), `wireguard-tools`, and
+  build tools, then verifies cgroup v2.
+- Writes `servea-guard.service` for systemd or an OpenRC `servea-guard` script
+  on Alpine. The unit supervises `SERVEA_WORKLOAD` (default
+  `/usr/local/bin/servea-node`) and reads overrides from
+  `/etc/servea/guard.env`.
+- `--dry-run` prints every action; `--output-dir` redirects service files for
+  testing or packaging.
+
 ## License
 
 GPL-3.0-or-later. See `LICENSE`.

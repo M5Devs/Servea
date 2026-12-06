@@ -1,0 +1,4 @@
+NAME="Gentoo"
+PRETTY_NAME="Gentoo Linux"
+ID=gentoo
+HOME_URL="https://www.gentoo.org/"
