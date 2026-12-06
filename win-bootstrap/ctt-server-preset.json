@@ -1,0 +1,127 @@
+{
+  "name": "servea-server",
+  "description": "Safe, non-destructive server-mode tweaks for Servea Windows hosts. No personal user files are touched.",
+  "WPFTweaks": [
+    "WPFTweaksTelemetry",
+    "WPFTweaksHiber",
+    "WPFTweaksStorage",
+    "WPFTweaksDisableSearchIndexing",
+    "WPFTweaksDisableBGapps",
+    "WPFTweaksDeliveryOptimization",
+    "WPFTweaksConsumerFeatures",
+    "WPFTweaksServices"
+  ],
+  "extras": {
+    "services": [
+      "XblAuthManager",
+      "XblGameSave",
+      "XboxNetApiSvc",
+      "XboxGipSvc"
+    ],
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+        "name": "AllowGameDVR",
+        "value": 0,
+        "type": "DWord"
+      },
+      {
+        "path": "HKCU:\\System\\GameConfigStore",
+        "name": "GameDVR_Enabled",
+        "value": 0,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+        "name": "DisableFileSyncNGSC",
+        "value": 1,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "NoAutoRebootWithLoggedOnUsers",
+        "value": 1,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "AlwaysAutoRebootAtScheduledTime",
+        "value": 0,
+        "type": "DWord"
+      }
+    ],
+    "powercfg": []
+  },
+  "fallback": {
+    "services": [
+      "DiagTrack",
+      "WSearch",
+      "XblAuthManager",
+      "XblGameSave",
+      "XboxNetApiSvc",
+      "XboxGipSvc"
+    ],
+    "registry": [
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+        "name": "AllowTelemetry",
+        "value": 0,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "NoAutoRebootWithLoggedOnUsers",
+        "value": 1,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+        "name": "AlwaysAutoRebootAtScheduledTime",
+        "value": 0,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+        "name": "AllowGameDVR",
+        "value": 0,
+        "type": "DWord"
+      },
+      {
+        "path": "HKCU:\\System\\GameConfigStore",
+        "name": "GameDVR_Enabled",
+        "value": 0,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+        "name": "DisableFileSyncNGSC",
+        "value": 1,
+        "type": "DWord"
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications",
+        "name": "GlobalUserDisabled",
+        "value": 1,
+        "type": "DWord"
+      },
+      {
+        "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+        "name": "LetAppsRunInBackground",
+        "value": 2,
+        "type": "DWord"
+      },
+      {
+        "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+        "name": "01",
+        "value": 0,
+        "type": "DWord"
+      }
+    ],
+    "powercfg": [
+      [
+        "/hibernate",
+        "off"
+      ]
+    ]
+  }
+}

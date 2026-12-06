@@ -6,6 +6,7 @@ and the Python reference implementation are still validated.
 """
 
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -17,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIN_DIR = os.path.join(ROOT, "win-bootstrap")
 PS1 = os.path.join(WIN_DIR, "servea-win-prep.ps1")
 HELPER = os.path.join(WIN_DIR, "wslconfig.py")
+CTT_PRESET = os.path.join(WIN_DIR, "ctt-server-preset.json")
 PWSH = shutil.which("pwsh")
 
 
@@ -139,6 +141,55 @@ class WslConfigHelperTests(unittest.TestCase):
         self.assertIn("--memory-gb", proc.stderr)
 
 
+class CTTPresetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(CTT_PRESET, encoding="utf-8") as handle:
+            cls.preset = json.load(handle)
+
+    def test_top_level_shape(self):
+        self.assertEqual(self.preset["name"], "servea-server")
+        self.assertIn("description", self.preset)
+        self.assertIsInstance(self.preset["WPFTweaks"], list)
+        for key in (
+            "WPFTweaksTelemetry",
+            "WPFTweaksHiber",
+            "WPFTweaksStorage",
+            "WPFTweaksDisableSearchIndexing",
+            "WPFTweaksDisableBGapps",
+        ):
+            self.assertIn(key, self.preset["WPFTweaks"])
+
+    def test_fallback_covers_server_tweaks(self):
+        fallback = self.preset["fallback"]
+        for service in ("DiagTrack", "WSearch", "XblAuthManager"):
+            self.assertIn(service, fallback["services"])
+        registry = json.dumps(fallback["registry"])
+        for token in (
+            "GameDVR",
+            "OneDrive",
+            "BackgroundAccessApplications",
+            "StoragePolicy",
+            "AllowTelemetry",
+            "NoAutoRebootWithLoggedOnUsers",
+        ):
+            self.assertIn(token, registry)
+        self.assertIn(["/hibernate", "off"], fallback["powercfg"])
+
+    def test_extras_cover_online_ctt_gaps(self):
+        extras = self.preset["extras"]
+        self.assertIn("XblAuthManager", extras["services"])
+        registry = json.dumps(extras["registry"])
+        for token in ("GameDVR", "OneDrive", "NoAutoRebootWithLoggedOnUsers"):
+            self.assertIn(token, registry)
+
+    def test_no_destructive_or_personal_paths(self):
+        text = json.dumps(self.preset).lower()
+        for token in ("remove-item", "rm -rf", "format ", "del ",
+                      "c:\\\\users"):
+            self.assertNotIn(token, text)
+
+
 class PowerShellStructureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -147,16 +198,33 @@ class PowerShellStructureTests(unittest.TestCase):
 
     def test_required_parameters(self):
         for token in ("[CmdletBinding()]", "param(", "$MemoryGB",
-                      "$Processors", "$SwapGB", "$Distro", "$Debloat",
-                      "$DryRun"):
+                      "$Processors", "$SwapGB", "$Distro", "$HostRamGB",
+                      "$HostCores", "$Debloat", "$UseCTT", "$DryRun"):
             self.assertIn(token, self.text)
         self.assertRegex(self.text, r"ValidateSet\(\s*'Easy'\s*,\s*'Advanced'\s*\)")
+        self.assertRegex(
+            self.text,
+            r"ValidateSet\(\s*'auto'\s*,\s*'Debian'\s*,\s*'Alpine'\s*,\s*'Ubuntu'\s*\)",
+        )
 
     def test_required_actions(self):
         for token in ("wsl --status", "VirtualMachinePlatform", "powercfg",
                       "Checkpoint-Computer", "AllowTelemetry",
                       "NoAutoRebootWithLoggedOnUsers", ".wslconfig",
-                      "Set-Content", "memory=", "processors=", "swap="):
+                      "Set-Content", "memory=", "processors=", "swap=",
+                      "Win32_ComputerSystem", "Win32_Processor"):
+            self.assertIn(token, self.text)
+
+    def test_auto_distro_logic(self):
+        for token in ("Resolve-Distro", "auto-selected WSL distro",
+                      "using explicit WSL distro", "HostRamGB", "HostCores"):
+            self.assertIn(token, self.text)
+
+    def test_ctt_integration(self):
+        for token in ("https://christitus.com/win", "ctt-server-preset.json",
+                      "Invoke-WebRequest", "-Config", "WPFTweaks",
+                      "Invoke-CTT", "Invoke-FallbackTweaks",
+                      "Checkpoint-Computer"):
             self.assertIn(token, self.text)
 
     def test_debloat_checkpoint_comes_first(self):
@@ -235,6 +303,91 @@ class PowerShellExecutionTests(unittest.TestCase):
                 proc.stdout.index("Checkpoint-Computer"),
                 proc.stdout.index("AllowTelemetry"),
             )
+
+    def test_auto_distro_small_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = os.path.join(tmp, ".wslconfig")
+            proc = self.run_ps(
+                "-Mode", "Easy", "-Distro", "auto", "-HostRamGB", "8",
+                "-HostCores", "8", "-MemoryGB", "4", "-Processors", "2",
+                "-DryRun", "-WslConfigPath", config,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("host RAM: 8 GB (override)", proc.stdout)
+            self.assertIn("host cores: 8 (override)", proc.stdout)
+            self.assertIn("auto-selected WSL distro: Alpine", proc.stdout)
+            self.assertFalse(os.path.exists(config))
+
+    def test_auto_distro_large_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = os.path.join(tmp, ".wslconfig")
+            proc = self.run_ps(
+                "-Mode", "Easy", "-Distro", "auto", "-HostRamGB", "16",
+                "-HostCores", "8", "-MemoryGB", "4", "-Processors", "2",
+                "-DryRun", "-WslConfigPath", config,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("auto-selected WSL distro: Debian", proc.stdout)
+
+    def test_auto_distro_low_cores(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = os.path.join(tmp, ".wslconfig")
+            proc = self.run_ps(
+                "-Mode", "Easy", "-Distro", "auto", "-HostRamGB", "16",
+                "-HostCores", "4", "-MemoryGB", "4", "-Processors", "2",
+                "-DryRun", "-WslConfigPath", config,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("auto-selected WSL distro: Alpine", proc.stdout)
+
+    def test_explicit_distro_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = os.path.join(tmp, ".wslconfig")
+            proc = self.run_ps(
+                "-Mode", "Easy", "-Distro", "Ubuntu", "-HostRamGB", "4",
+                "-HostCores", "2", "-MemoryGB", "4", "-Processors", "2",
+                "-DryRun", "-WslConfigPath", config,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("using explicit WSL distro: Ubuntu", proc.stdout)
+            self.assertNotIn("auto-selected WSL distro", proc.stdout)
+
+    def test_dry_run_debloat_ctt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = os.path.join(tmp, ".wslconfig")
+            proc = self.run_ps(
+                "-Mode", "Easy", "-HostRamGB", "16", "-HostCores", "8",
+                "-MemoryGB", "4", "-Processors", "2", "-Debloat",
+                "-DryRun", "-WslConfigPath", config,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            for token in (
+                "https://christitus.com/win",
+                "ctt-server-preset.json",
+                "-Config",
+                "GameDVR",
+                "Xbox",
+                "OneDrive",
+                "Background",
+                "StoragePolicy",
+                "WSearch",
+                "AllowTelemetry",
+                "hibernate off",
+            ):
+                self.assertIn(token, proc.stdout)
+
+    def test_dry_run_debloat_without_ctt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = os.path.join(tmp, ".wslconfig")
+            proc = self.run_ps(
+                "-Mode", "Easy", "-HostRamGB", "16", "-HostCores", "8",
+                "-MemoryGB", "4", "-Processors", "2", "-Debloat",
+                "-UseCTT:$false", "-DryRun", "-WslConfigPath", config,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("christitus.com/win", proc.stdout)
+            self.assertIn("AllowTelemetry", proc.stdout)
+            self.assertIn("hibernate off", proc.stdout)
 
     def test_dry_run_advanced(self):
         with tempfile.TemporaryDirectory() as tmp:

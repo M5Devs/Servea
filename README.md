@@ -83,8 +83,9 @@ legitimate bursts.
 
 ```powershell
 .\win-bootstrap\servea-win-prep.ps1 -Mode Easy -MemoryGB 4 -Processors 2
+.\win-bootstrap\servea-win-prep.ps1 -Mode Easy -Distro auto -DryRun
+.\win-bootstrap\servea-win-prep.ps1 -Mode Easy -HostRamGB 8 -HostCores 4 -DryRun
 .\win-bootstrap\servea-win-prep.ps1 -Mode Advanced -Debloat
-.\win-bootstrap\servea-win-prep.ps1 -DryRun
 ```
 
 - Checks administrator rights, `wsl --status`, and the VirtualMachinePlatform
@@ -92,10 +93,21 @@ legitimate bursts.
 - Merges a capped `[wsl2]` section into `%UserProfile%\.wslconfig` (`memory`,
   `processors`, `swap=0`), preserving unrelated sections and backing up the
   previous file.
+- `-Distro auto` (default) reads host RAM and logical cores via CIM
+  (`Win32_ComputerSystem` / `Win32_Processor`) and picks Alpine on hosts with
+  <= 8 GB RAM or <= 4 cores, otherwise Debian. `Debian`, `Alpine`, and `Ubuntu`
+  remain explicit overrides. `-HostRamGB` and `-HostCores` make the selection
+  deterministic for `-DryRun` and tests.
 - Sets AC power timeouts so the host does not sleep or hibernate.
-- `-Debloat` creates a System Restore Point first, then disables DiagTrack
-  telemetry, hibernation, and forced auto-reboot while users are logged on.
-  Personal files are never touched.
+- `-Debloat` creates a System Restore Point first, then runs Chris Titus Tech
+  WinUtil (`https://christitus.com/win`) in unattended `-Config` mode with
+  `win-bootstrap/ctt-server-preset.json` when online. If offline, or when
+  `-UseCTT:$false` is passed, it applies the built-in server fallback from the
+  same preset: telemetry/DiagTrack, GameDVR, Xbox services, OneDrive background
+  sync, background apps, Storage Sense/Search Indexing, hibernation, and forced
+  auto-reboot while users are logged on. Personal files are never touched.
+- `-DryRun` prints the detected specs, the selected distro, and every planned
+  CTT or fallback action without changing the host.
 - `win-bootstrap/wslconfig.py` is the testable reference implementation of the
   `.wslconfig` merge logic.
 
