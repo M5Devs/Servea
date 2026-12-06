@@ -51,6 +51,32 @@ identification strings, so a spoofed VM cannot inflate its reported specs.
 Exit codes: `0` all benchmarks succeeded, `1` invalid arguments, `2` one or
 more benchmarks failed (JSON is still emitted with `"ok": false`).
 
+## servea-guard (M2)
+
+`servea-guard` supervises a workload, samples CPU and RSS telemetry, and
+terminates sustained CPU abuse such as crypto miners while allowing short
+legitimate bursts.
+
+```sh
+./toolkit/guard/servea-guard -- ./my-workload            # launch and supervise
+./toolkit/guard/servea-guard --pid 1234                  # attach to a process
+./toolkit/guard/servea-guard --json -- ./my-workload     # JSON events
+./toolkit/guard/servea-guard --dry-run -- ./my-workload  # report only
+./toolkit/guard/servea-guard --block-mining-ports -- ./my-workload
+```
+
+- Samples every `--interval-ms` (default 1000) and emits newline-delimited
+  `servea.guard.v1` events with CPU percent, RSS, and policy state.
+- When CPU stays above `--cpu-threshold` (default 95%) for `--sustained-sec`
+  (default 300), sends `SIGTERM` to the process group, waits `--grace-ms`
+  (default 500), then sends `SIGKILL` if it is still running.
+- `--rlimit-as-mb`, `--rlimit-nproc`, and `--rlimit-cpu-sec` apply rlimits to
+  the launched command; cgroup v2 memory/CPU limits are detected and reported.
+- `--block-mining-ports` watches `/proc/net/tcp` and `/proc/net/tcp6` for
+  connections to Stratum ports 3333, 4444, 5555, 7777, and 14444.
+- Exit codes: `0` workload exited on its own, `1` invalid arguments or setup
+  error, `2` terminated by the guard for abuse or policy violation.
+
 ## License
 
 GPL-3.0-or-later. See `LICENSE`.

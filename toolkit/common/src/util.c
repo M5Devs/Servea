@@ -1,5 +1,5 @@
 /*
- * Small shared helpers for servea-bench.
+ * Small shared helpers for Servea toolkit binaries.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -10,7 +10,9 @@
 #define _DEFAULT_SOURCE
 #endif
 
-#include "servea_bench.h"
+#include "servea_util.h"
+
+#include <stdio.h>
 
 #include <ctype.h>
 #include <errno.h>
@@ -47,6 +49,33 @@ bool sb_parse_long(const char *text, long min_value, long max_value, long *out)
     }
     errno = 0;
     value = strtol(text, &end, 10);
+    if (errno != 0 || end == text) {
+        return false;
+    }
+    while (*end != '\0' && isspace((unsigned char)*end)) {
+        end++;
+    }
+    if (*end != '\0') {
+        return false;
+    }
+    if (value < min_value || value > max_value) {
+        return false;
+    }
+    *out = value;
+    return true;
+}
+
+bool sb_parse_double(const char *text, double min_value, double max_value,
+                     double *out)
+{
+    char *end = NULL;
+    double value;
+
+    if (text == NULL || *text == '\0') {
+        return false;
+    }
+    errno = 0;
+    value = strtod(text, &end);
     if (errno != 0 || end == text) {
         return false;
     }

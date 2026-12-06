@@ -1,9 +1,14 @@
 # Build artifacts
 *.o
 *.d
+*.a
 toolkit/bench/servea-bench
+toolkit/guard/servea-guard
 tests/unit/test_json
 tests/unit/test_util
+tests/unit/test_guard_policy
+tests/unit/test_guard_proc
+tests/unit/test_guard_args
 __pycache__/
 *.pyc
 

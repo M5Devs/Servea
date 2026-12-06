@@ -1,5 +1,5 @@
 /*
- * Streaming JSON writer used by servea-bench.
+ * Streaming JSON writer shared by Servea toolkit binaries.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -10,7 +10,10 @@
 #define _DEFAULT_SOURCE
 #endif
 
-#include "servea_bench.h"
+#include "servea_json.h"
+
+#include <stdio.h>
+#include <stdint.h>
 
 #include <math.h>
 #include <stdlib.h>

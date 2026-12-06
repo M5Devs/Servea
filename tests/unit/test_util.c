@@ -10,7 +10,7 @@
 #define _DEFAULT_SOURCE
 #endif
 
-#include "servea_bench.h"
+#include "servea_util.h"
 
 #include <stdio.h>
 #include <string.h>
